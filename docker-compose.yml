@@ -1,0 +1,12 @@
+services:
+  postgres:
+    image: postgres:16
+    container_name: mt-postgres
+    environment:
+      POSTGRES_USER: admin
+      POSTGRES_PASSWORD: admin_dev_pw
+      POSTGRES_DB: tenantdb
+    ports:
+      - "5434:5432"
+    volumes:
+      - ./db/init.sql:/docker-entrypoint-initdb.d/init.sql
