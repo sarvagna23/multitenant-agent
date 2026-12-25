@@ -16,8 +16,15 @@ class ToolUseBlock:
 
 
 @dataclass
+class Usage:
+    input_tokens: int = 0
+    output_tokens: int = 0
+
+
+@dataclass
 class Response:
     content: list = field(default_factory=list)
+    usage: Usage = None
 
 
 class ScriptedClient:

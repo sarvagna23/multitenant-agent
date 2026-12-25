@@ -20,6 +20,7 @@ class AgentResult:
     answer: str
     messages: list
     turns: int
+    tokens_used: int = 0
 
 
 def make_client():
@@ -48,7 +49,7 @@ def run_agent(ctx: TenantContext, question: str, client, model: str = MODEL) -> 
     model writes can change it.
     """
     messages = [{"role": "user", "content": question}]
-
+    tokens_used = 0
     for turn in range(MAX_TURNS):
         response = client.messages.create(
             model=model,
@@ -57,6 +58,9 @@ def run_agent(ctx: TenantContext, question: str, client, model: str = MODEL) -> 
             tools=TOOL_SCHEMAS,
             messages=messages,
         )
+        usage = getattr(response, "usage", None)
+        if usage is not None:
+            tokens_used += usage.input_tokens + usage.output_tokens
         messages.append(
             {"role": "assistant", "content": [block_to_dict(b) for b in response.content]}
         )
@@ -64,7 +68,7 @@ def run_agent(ctx: TenantContext, question: str, client, model: str = MODEL) -> 
         tool_calls = [block for block in response.content if block.type == "tool_use"]
         if not tool_calls:
             answer = "".join(b.text for b in response.content if b.type == "text")
-            return AgentResult(answer=answer, messages=messages, turns=turn + 1)
+            return AgentResult(answer=answer, messages=messages, turns=turn + 1, tokens_used=tokens_used)
 
         tool_results = []
         for call in tool_calls:
@@ -78,4 +82,4 @@ def run_agent(ctx: TenantContext, question: str, client, model: str = MODEL) -> 
             )
         messages.append({"role": "user", "content": tool_results})
 
-    return AgentResult(answer="Stopped: too many tool calls.", messages=messages, turns=MAX_TURNS)
+    return AgentResult(answer="Stopped: too many tool calls.", messages=messages, turns=MAX_TURNS, tokens_used=tokens_used)
